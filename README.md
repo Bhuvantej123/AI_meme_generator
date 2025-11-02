@@ -140,12 +140,55 @@ ai meme generator/
   - Generates 1024x1024 images
   - Uses Stable Diffusion models
 
+## Deployment on Render
+
+### Backend Deployment
+
+1. Create a new **Web Service** on Render
+2. Connect your repository
+3. Set the following:
+   - **Build Command**: `cd backend && npm install`
+   - **Start Command**: `cd backend && node server.js`
+   - **Environment Variables**:
+     - `GEMINI_API_KEY`: Your Google Gemini API key
+     - `PORT`: Leave as default (Render sets this automatically)
+4. Deploy and note your backend URL (e.g., `https://your-backend.onrender.com`)
+
+### Frontend Deployment
+
+1. Create a new **Static Site** on Render
+2. Connect your repository
+3. Set the following:
+   - **Build Command**: `cd frontend && npm install && npm run build`
+   - **Publish Directory**: `frontend/dist`
+   - **Environment Variables**:
+     - `VITE_API_URL`: Your backend URL (e.g., `https://your-backend.onrender.com`)
+4. Deploy
+
+**Important**: The `VITE_API_URL` environment variable must be set during build time on Render. Make sure to add it in the Render dashboard before building.
+
+### Local Development Setup
+
+For local development, create a `.env` file in the `frontend` directory:
+
+```env
+# Leave empty for development (uses Vite proxy)
+VITE_API_URL=
+```
+
+Or set it to your backend URL if running separately:
+
+```env
+VITE_API_URL=http://localhost:3001
+```
+
 ## Notes
 
 - Google Gemini offers a **generous free tier** - perfect for development and personal use!
-- Uses Gemini 1.5 Flash model for fast response times
+- Uses Gemini 2.5 Flash model for fast response times
 - Pollinations.ai generates images instantly via URL-based API
 - No payment or credit card required for the free tier!
+- For production, make sure to set `VITE_API_URL` environment variable to your backend URL
 
 ## License
 

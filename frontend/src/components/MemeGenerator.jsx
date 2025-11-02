@@ -7,6 +7,8 @@ export default function MemeGenerator() {
   const [meme, setMeme] = useState(null)
   const [error, setError] = useState(null)
 
+  
+
   const handleGenerate = async () => {
     if (!input.trim()) {
       setError('Please enter a topic, emotion, or sentence')
@@ -18,7 +20,17 @@ export default function MemeGenerator() {
     setMeme(null)
 
     try {
-      const response = await fetch('/api/generate-meme', {
+      // Use environment variable for API URL, fallback to '/api' for development
+      const apiUrl = import.meta.env.VITE_API_URL || '/api'
+      const fullUrl = `${apiUrl}/generate-meme`
+      
+      // Debug logging (only in development)
+      if (import.meta.env.DEV) {
+        console.log('API URL:', apiUrl)
+        console.log('Full request URL:', fullUrl)
+      }
+      
+      const response = await fetch(fullUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -26,15 +38,56 @@ export default function MemeGenerator() {
         body: JSON.stringify({ input, emotion }),
       })
 
+      // Get response as text first to check if it's empty
+      const responseText = await response.text()
+      
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || 'Failed to generate meme')
+        // Try to parse error response, but handle empty/invalid JSON
+        let errorMessage = 'Failed to generate meme'
+        if (responseText && responseText.trim()) {
+          try {
+            const errorData = JSON.parse(responseText)
+            errorMessage = errorData.message || errorData.error || errorMessage
+          } catch (parseErr) {
+            // If JSON parsing fails, use the raw text or status message
+            errorMessage = responseText || `Server error (${response.status})`
+          }
+        } else {
+          errorMessage = `Server error (${response.status}): Empty response`
+        }
+        throw new Error(errorMessage)
       }
 
-      const data = await response.json()
+      // Parse successful response
+      if (!responseText || !responseText.trim()) {
+        throw new Error('Received empty response from server')
+      }
+
+      let data
+      try {
+        data = JSON.parse(responseText)
+      } catch (parseErr) {
+        console.error('Failed to parse JSON:', parseErr, 'Response:', responseText)
+        throw new Error('Invalid response format from server')
+      }
+
+      // Validate response structure
+      if (!data.caption || !data.imageUrl) {
+        throw new Error('Invalid response: missing caption or imageUrl')
+      }
+
       setMeme(data)
     } catch (err) {
-      setError(err.message)
+      // Provide user-friendly error messages
+      let errorMessage = err.message
+      
+      if (err.message.includes('fetch')) {
+        errorMessage = 'Unable to connect to server. Please check your internet connection and ensure the backend is running.'
+      } else if (err.message.includes('JSON')) {
+        errorMessage = 'Server returned an invalid response. Please try again.'
+      }
+      
+      setError(errorMessage)
       console.error('Error generating meme:', err)
     } finally {
       setLoading(false)
